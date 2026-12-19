@@ -97,7 +97,12 @@ core `pdfannex` repository's own release pipeline; update the artifact and
 archive names to match your package name. `release-please.yml` plus
 `.release-please-config.json`/`.release-please-manifest.json` drive
 independent semantic-versioned releases of your adapter; set `package-name`
-to your package.
+to your package. The manifest starts at `0.0.0`, meaning nothing has been
+released yet, so the first `feat:` commit makes the first release 0.1.0. Keep
+it that way instead of pinning `release-as`, which would have to be removed
+again after the first release. In a new repository, also enable **Settings →
+Actions → General → Allow GitHub Actions to create and approve pull
+requests**, or Release Please cannot open its release pull request.
 
 ## What this template deliberately does not include
 

@@ -98,9 +98,10 @@ archive names to match your package name. `release-please.yml` plus
 `.release-please-config.json`/`.release-please-manifest.json` drive
 independent semantic-versioned releases of your adapter; set `package-name`
 to your package. The manifest starts at `0.0.0`, meaning nothing has been
-released yet, so the first `feat:` commit makes the first release 0.1.0. Keep
-it that way instead of pinning `release-as`, which would have to be removed
-again after the first release. In a new repository, also enable **Settings →
+released yet, and the config sets `"initial-version": "0.1.0"`, so the first
+release is 0.1.0 (Release Please would otherwise default to 1.0.0). Both apply
+only until the first release, so unlike a `release-as` pin nothing has to be
+removed afterwards. In a new repository, also enable **Settings →
 Actions → General → Allow GitHub Actions to create and approve pull
 requests**, or Release Please cannot open its release pull request.
 

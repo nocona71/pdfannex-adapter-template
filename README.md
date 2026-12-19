@@ -7,6 +7,10 @@ click "Use this template" (or `gh repo create --template`), then follow
 [`docs/ADAPTER_GUIDE.md`](docs/ADAPTER_GUIDE.md) to replace the bundled
 fixture adapter with your own service's resolver logic.
 
+> Status: adapters built from this template are CTAN ready (`make package`
+> builds CTAN and TDS archives), but neither `pdfannex` nor any adapter is
+> available on CTAN yet.
+
 This repository is independent, from-scratch scaffolding. It is not a GitHub
 fork of, and does not claim to be a continuation of,
 [`nocona71/pdfannex`](https://github.com/nocona71/pdfannex) or

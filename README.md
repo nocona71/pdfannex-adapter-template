@@ -34,6 +34,7 @@ this repository has no build- or runtime dependency on either of them.
 | `conformance.py` | Generic Resolver Protocol 1 conformance check for any resolver executable |
 | `test_fixture.py` | Module tests of the fixture resolver alone (`make test`) |
 | `test_integration.py` | Plain files and fixture documents in one document, built with the pinned released `pdfannex` package and CLI |
+| `scripts/install-latest.sh` | One-command installer and upgrader for the adapter's users; attached to every release |
 | `core_dependency.py` | Pinned core release, SHA-256 verification, download cache and CTAN-to-TDS layout (generic; no adapter-specific code) |
 | `test_package.py` | CTAN/TDS archive checks and isolated TDS/CTAN install, locked-build tests (`make test-fast`) |
 | `e2e_ctan.py`, `texlive_e2e.py` | End-to-end install tests for the released core and built adapter CTAN/TDS archives, the latter via a local `tlmgr` repository |
@@ -67,6 +68,7 @@ those concerns, see
 3. Replace the local-directory logic in `pdfannex-resolver-fixture`
    (`parse_source`, `fetch_latest`, `fetch_revision`) with calls to your real
    service; keep the protocol plumbing below the marker in that file.
+   Set your repository in `scripts/install-latest.sh`.
 4. Add your own test double for your service and extend `test_fixture.py`,
    `test_integration.py`, `test_package.py` with its failure modes, following
    `pdfannex-docstore` as a reference if your service is HTTP-based.

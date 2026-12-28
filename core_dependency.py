@@ -9,9 +9,9 @@ import zipfile
 from e2e_ctan import install_archive
 
 HERE = Path(__file__).resolve().parent
-TAG = "pdfannex-v0.5.1"
-ASSET = "pdfannex-ctan-v0.5.1.zip"
-SHA256 = "2fac723fc71395347be83a8a7729888de1328abb0f5521225b8679619c0d89bf"
+TAG = "pdfannex-v0.10.0"
+ASSET = "pdfannex-ctan-v0.10.0.zip"
+SHA256 = "0291d0d6b2fc2f853ccc09fbe7be6c5fb56591dc7eca8fe52824ae8776d1bb74"
 URL = f"https://github.com/nocona71/pdfannex/releases/download/{TAG}/{ASSET}"
 CACHE = HERE / "build" / "dependencies" / TAG
 CTAN_ARCHIVE = CACHE / ASSET

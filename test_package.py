@@ -30,6 +30,10 @@ CAN_INSTALL_TEST = (
         for tool in ("texlua", "pdflatex", "pdftotext", "curl", "kpsewhich")
     )
 )
+CAN_RUN_INSTALLER = all(
+    shutil.which(tool)
+    for tool in ("bash", "kpsewhich", "mktexlsr", "texlua", "unzip", "zipinfo")
+)
 CAN_LATEXMK_TEST = CAN_INSTALL_TEST and shutil.which("latexmk")
 LATEXMK_TEST_ENGINES = [("-pdf", "pdflatex")]
 LATEXMK_TEST_ENGINES.extend(
@@ -135,6 +139,102 @@ class AdapterPackage(unittest.TestCase):
             ).external_attr >> 16
             self.assertTrue(mode & 0o111, "resolver script is not marked executable")
 
+    @unittest.skipUnless(CAN_RUN_INSTALLER, "TDS installer tools missing")
+    def test_piped_latest_installer_installs_and_upgrades(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            bindir = work / "bin"
+            bindir.mkdir()
+            curl = bindir / "curl"
+            curl.write_text(
+                "#!/bin/sh\n"
+                "if [ \"${FAIL_DOWNLOAD:-}\" = 1 ]; then exit 1; fi\n"
+                "case \"$4\" in\n"
+                "  */pdfannex-fixture.tds.zip) cp \"$TEST_ARCHIVE\" \"$3\" ;;\n"
+                "  */install-texmfhome-tds.sh) cp \"$TEST_INSTALLER\" \"$3\" ;;\n"
+                "  *) exit 1 ;;\n"
+                "esac\n"
+            )
+            curl.chmod(0o755)
+            env = dict(
+                os.environ,
+                PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+                TEXMFHOME=str(work / "texmf"),
+                TEST_ARCHIVE=str(self.tds_archive),
+                TEST_INSTALLER=str(HERE / "scripts/install-texmfhome-tds.sh"),
+            )
+            script = (HERE / "scripts/install-latest.sh").read_text()
+            core = work / "texmf/tex/latex/pdfannex/pdfannex.sty"
+            core.parent.mkdir(parents=True)
+            core.touch()
+
+            def install(*args, **changes):
+                # A new session has no terminal to confirm on.
+                return subprocess.run(
+                    ["bash", "-s", "--", *args], input=script, cwd=work,
+                    env={**env, **changes}, capture_output=True, text=True,
+                    start_new_session=True,
+                )
+
+            installed = work / "texmf/tex/latex/pdfannex-fixture/pdfannex-fixture.sty"
+            result = install()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("no terminal to confirm on", result.stderr)
+            self.assertNotEqual(install("--yes", FAIL_DOWNLOAD="1").returncode, 0)
+            self.assertFalse(installed.exists())
+
+            result = install("--yes")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            current = installed.read_bytes()
+
+            # Make it look like an older release that had one more file.
+            installed.write_bytes(b"old")
+            dropped = installed.with_name("dropped.sty")
+            dropped.write_bytes(b"old")
+            manifest = work / "texmf/.pdfannex-tds-manifests/pdfannex-fixture.files"
+            with manifest.open("a") as file:
+                file.write("tex/latex/pdfannex-fixture/dropped.sty\n")
+
+            corrupt = work / "corrupt.zip"
+            corrupt.write_bytes(self.tds_archive.read_bytes()[:1000])
+            for problem in ({"FAIL_DOWNLOAD": "1"}, {"TEST_ARCHIVE": str(corrupt)}):
+                with self.subTest(problem=problem):
+                    self.assertNotEqual(install("--yes", **problem).returncode, 0)
+                    self.assertEqual(installed.read_bytes(), b"old")
+
+            result = install("--yes")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(installed.read_bytes(), current)
+            self.assertFalse(dropped.exists())
+
+    def test_installer_names_missing_prerequisites(self):
+        script = (HERE / "scripts/install-latest.sh").read_text()
+        tools = ("curl", "unzip", "zipinfo", "kpsewhich", "mktexlsr", "texlua")
+        core = "nocona71/pdfannex/releases/latest/download/install-latest.sh"
+        for absent, has_core, expected in (
+            (("curl", "texlua"), True, ["Missing: curl\n", "Missing: texlua (part of TeX Live)"]),
+            ((), False, ["Missing: pdfannex.", core]),
+            ((), True, []),
+        ):
+            with self.subTest(absent=absent, core=has_core), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp)
+                bindir = work / "bin"
+                bindir.mkdir()
+                for tool in set(tools) - set(absent):
+                    # The download fails, so nothing is installed in any case.
+                    found = tool == "kpsewhich" and has_core
+                    (bindir / tool).write_text(f"#!/bin/sh\nexit {0 if found else 1}\n")
+                    (bindir / tool).chmod(0o755)
+                for tool in ("mktemp", "rm", "sh"):
+                    (bindir / tool).symlink_to(shutil.which(tool))
+                result = subprocess.run(
+                    [shutil.which("bash"), "-s", "--", "--yes"], input=script, cwd=work,
+                    env={"PATH": str(bindir), "HOME": str(work)}, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                for text in expected:
+                    self.assertIn(text, result.stderr)
+                self.assertEqual("Nothing was changed" in result.stderr, bool(expected))
+
     @unittest.skipUnless(CAN_INSTALL_TEST, "TeX/curl tools missing")
     def test_installed_adapter_works_with_cli_and_locked_rebuild(self):
         for adapter_format in ("tds", "ctan"):
@@ -234,11 +334,12 @@ class AdapterPackage(unittest.TestCase):
                     automated = work / f"automated-{engine}"
                     automated.mkdir()
                     output_dir = automated
-                    project_latexmkrc = latexmkrc
+                    run([str(bindir / "pdfannex"), "init"], automated, env)
+                    generated = (automated / ".latexmkrc").read_text()
                     if index == 0:
                         output_dir = automated / "build"
                         output_dir.mkdir()
-                        project_latexmkrc = "$out_dir = 'build';\n" + latexmkrc
+                        (automated / ".latexmkrc").write_text("$out_dir = 'build';\n" + generated)
                     automated_projects.append((flag, automated, output_dir))
                     for name, text in (
                         ("a1", "FIRSTANNEX"),
@@ -246,7 +347,6 @@ class AdapterPackage(unittest.TestCase):
                         ("local", "LOCALANNEX"),
                     ):
                         make_pdf(automated, name, text, env)
-                    (automated / ".latexmkrc").write_text(project_latexmkrc)
                     (automated / "host.tex").write_text(SHOWCASE_TEX)
                     built = run(
                         [

@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            curl make poppler-utils shellcheck texlive-extra-utils texlive-fonts-recommended texlive-latex-base \
+            curl latexmk make poppler-utils shellcheck unzip texlive-extra-utils texlive-fonts-recommended texlive-latex-base \
             texlive-latex-extra texlive-luatex
 
       - name: Read release version
@@ -74,6 +74,7 @@ jobs:
             "pdfannex-fixture-ctan-v${VERSION}.zip" \
             build/distrib/tds/pdfannex-fixture.tds.zip \
             build/distrib/tds/install-texmfhome-tds.sh \
+            scripts/install-latest.sh \
             --clobber
 
       - name: Upload adapter TDS archive for installation tests

@@ -16,6 +16,7 @@ Pick a short, lowercase scheme name for your service (for example `s3`,
 |---|---|---|
 | `fixture` | the URI scheme (`pdfannex://fixture/...`) | resolver, `.sty`, tests, `build.lua`, workflows |
 | `pdfannex-fixture` | the package/repository-facing name | `build.lua`, `Makefile`, `scripts/package`, workflow artifact and file names, `ctan/` |
+| `nocona71/pdfannex-adapter-template` | the repository that publishes the releases | `scripts/install-latest.sh`, `docs/manual-native-texlive-sanity-check.md` |
 | `PDFANNEX_FIXTURE_*` | environment variables read by the resolver | `pdfannex-resolver-fixture` |
 
 A repository-wide case-sensitive search and replace of `fixture`/`Fixture`/
@@ -104,6 +105,26 @@ only until the first release, so unlike a `release-as` pin nothing has to be
 removed afterwards. In a new repository, also enable **Settings →
 Actions → General → Allow GitHub Actions to create and approve pull
 requests**, or Release Please cannot open its release pull request.
+
+## Installation for your users
+
+Every release includes `scripts/install-latest.sh`. Once you have replaced the
+repository name in it, your users install or upgrade the adapter with:
+
+```bash
+curl -fsSL https://github.com/OWNER/REPO/releases/latest/download/install-latest.sh | bash
+```
+
+The script checks for `pdfannex`, `curl`, `unzip` and the TeX Live tools, and
+names everything that is missing before it changes anything. Add the tools your
+resolver needs to `check_prerequisites`. Your users then build with
+`pdfannex init` (once per project) and `latexmk -pdf document.tex`.
+
+If your service needs an address and a token, the script can also ask for
+them, check them and save them in a private file, so that users need no further
+configuration. See `connect` in
+[pdfannex-paperless's `install-latest.sh`](https://github.com/nocona71/pdfannex-paperless/blob/main/scripts/install-latest.sh);
+the resolver must read that file.
 
 ## What this template deliberately does not include
 

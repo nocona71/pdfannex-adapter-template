@@ -21,9 +21,8 @@ to your real service.
 
 ## Installation and use
 
-Install `pdfannex` and `pdfannex-fixture`. Make sure the TeX distribution
-makes the `pdfannex-resolver-fixture` script available on `PATH`; otherwise
-add its scripts directory.
+Install `pdfannex` and `pdfannex-fixture`. The `pdfannex` command finds the
+`pdfannex-resolver-fixture` script in the TeX scripts tree or on `PATH`.
 
 ```latex
 \usepackage{pdfannex-fixture}

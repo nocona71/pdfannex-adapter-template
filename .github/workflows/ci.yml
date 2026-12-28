@@ -24,7 +24,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            curl make poppler-utils python3 shellcheck texlive-extra-utils texlive-fonts-recommended \
+            curl latexmk make poppler-utils python3 shellcheck unzip texlive-extra-utils texlive-fonts-recommended \
             texlive-latex-base texlive-latex-extra texlive-luatex
 
       - name: Test fixture adapter and harness
